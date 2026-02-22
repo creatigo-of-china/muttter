@@ -9,10 +9,11 @@
 /* Begin PBXBuildFile section */
 		1EBE42AE6FD3019D7704AC65 /* PersonalAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61237EB9734A026B00C9AE5B /* PersonalAdapter.swift */; };
 		6A42D6B7C8643BF2976C5AB0 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB8A1ABA42A98215BC4879B8 /* main.swift */; };
+		79CAD37A6AD7953481799107 /* LaunchAgentManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80429B5E16768F7FD684C208 /* LaunchAgentManager.swift */; };
 		80805F2ABAC61A36E64E350E /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0C33145A3CFD6A29CB96DC8 /* AppDelegate.swift */; };
+		81BA2192F5E9AEDBD61A5B9C /* WhisperKit in Frameworks */ = {isa = PBXBuildFile; productRef = A22DC736B2E2C7523D635CA6 /* WhisperKit */; };
 		86F8C42A1D439FD927D7B727 /* SettingsWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFB15780A79C17FFB0FEA1D7 /* SettingsWindow.swift */; };
 		8AF14147F5307EAD8CBC35FF /* MenuBarManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A54B9C530E1147CDA6E86A2B /* MenuBarManager.swift */; };
-		A9B5084D905F539BE3E94FCF /* SemanticCorrector.swift in Sources */ = {isa = PBXBuildFile; fileRef = B62510D4D35521C08D9ACCE0 /* SemanticCorrector.swift */; };
 		A9DC00CAD4F22C6B82A1DFA8 /* FloatingPillWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B16B5E1F8E3426F017EA6D6 /* FloatingPillWindow.swift */; };
 		B73E5F175FB11D1711113E82 /* SpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59BD04655AEAD20DC2A18F7A /* SpeechEngine.swift */; };
 		C1236A332FEC1A088BD64038 /* HotkeyManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF98AC2B1C3A864FE635AB2C /* HotkeyManager.swift */; };
@@ -24,16 +25,27 @@
 		59BD04655AEAD20DC2A18F7A /* SpeechEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechEngine.swift; sourceTree = "<group>"; };
 		61237EB9734A026B00C9AE5B /* PersonalAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalAdapter.swift; sourceTree = "<group>"; };
 		65B802F981F25E74761D253E /* AudioRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioRouter.swift; sourceTree = "<group>"; };
+		80429B5E16768F7FD684C208 /* LaunchAgentManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAgentManager.swift; sourceTree = "<group>"; };
 		8946EB7EA2DB6745A55913B4 /* Muttter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Muttter.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9B16B5E1F8E3426F017EA6D6 /* FloatingPillWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingPillWindow.swift; sourceTree = "<group>"; };
 		A54B9C530E1147CDA6E86A2B /* MenuBarManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarManager.swift; sourceTree = "<group>"; };
 		AFB15780A79C17FFB0FEA1D7 /* SettingsWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindow.swift; sourceTree = "<group>"; };
-		B62510D4D35521C08D9ACCE0 /* SemanticCorrector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SemanticCorrector.swift; sourceTree = "<group>"; };
 		BF98AC2B1C3A864FE635AB2C /* HotkeyManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotkeyManager.swift; sourceTree = "<group>"; };
 		C0C33145A3CFD6A29CB96DC8 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		E25B236D679F9E6976EECD9F /* OutputEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutputEngine.swift; sourceTree = "<group>"; };
 		EB8A1ABA42A98215BC4879B8 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		7E644F021B3DDCD1AC6D4FB7 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				81BA2192F5E9AEDBD61A5B9C /* WhisperKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		0F13D4514181F1399341C6DC /* UI */ = {
@@ -50,6 +62,7 @@
 			children = (
 				C0C33145A3CFD6A29CB96DC8 /* AppDelegate.swift */,
 				BF98AC2B1C3A864FE635AB2C /* HotkeyManager.swift */,
+				80429B5E16768F7FD684C208 /* LaunchAgentManager.swift */,
 				EB8A1ABA42A98215BC4879B8 /* main.swift */,
 				A54B9C530E1147CDA6E86A2B /* MenuBarManager.swift */,
 			);
@@ -89,7 +102,6 @@
 			children = (
 				65B802F981F25E74761D253E /* AudioRouter.swift */,
 				E25B236D679F9E6976EECD9F /* OutputEngine.swift */,
-				B62510D4D35521C08D9ACCE0 /* SemanticCorrector.swift */,
 				59BD04655AEAD20DC2A18F7A /* SpeechEngine.swift */,
 			);
 			path = Core;
@@ -111,6 +123,7 @@
 			buildConfigurationList = EA986DE1E12CB3B70431F5E7 /* Build configuration list for PBXNativeTarget "Muttter" */;
 			buildPhases = (
 				9B504799F7479C724BD7A782 /* Sources */,
+				7E644F021B3DDCD1AC6D4FB7 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -118,6 +131,7 @@
 			);
 			name = Muttter;
 			packageProductDependencies = (
+				A22DC736B2E2C7523D635CA6 /* WhisperKit */,
 			);
 			productName = Muttter;
 			productReference = 8946EB7EA2DB6745A55913B4 /* Muttter.app */;
@@ -148,6 +162,9 @@
 			);
 			mainGroup = 9AC164EC49FDCBAC8098C26B;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				45CEB66A6C9ABC2FD25ED5D8 /* XCRemoteSwiftPackageReference "WhisperKit" */,
+			);
 			preferredProjectObjectVersion = 77;
 			projectDirPath = "";
 			projectRoot = "";
@@ -166,10 +183,10 @@
 				DAE8ED27105E9E9D03243CEC /* AudioRouter.swift in Sources */,
 				A9DC00CAD4F22C6B82A1DFA8 /* FloatingPillWindow.swift in Sources */,
 				C1236A332FEC1A088BD64038 /* HotkeyManager.swift in Sources */,
+				79CAD37A6AD7953481799107 /* LaunchAgentManager.swift in Sources */,
 				8AF14147F5307EAD8CBC35FF /* MenuBarManager.swift in Sources */,
 				D95957CE74B3112F405BBD5D /* OutputEngine.swift in Sources */,
 				1EBE42AE6FD3019D7704AC65 /* PersonalAdapter.swift in Sources */,
-				A9B5084D905F539BE3E94FCF /* SemanticCorrector.swift in Sources */,
 				86F8C42A1D439FD927D7B727 /* SettingsWindow.swift in Sources */,
 				B73E5F175FB11D1711113E82 /* SpeechEngine.swift in Sources */,
 				6A42D6B7C8643BF2976C5AB0 /* main.swift in Sources */,
@@ -358,6 +375,25 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		45CEB66A6C9ABC2FD25ED5D8 /* XCRemoteSwiftPackageReference "WhisperKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/argmaxinc/WhisperKit";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.9.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A22DC736B2E2C7523D635CA6 /* WhisperKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 45CEB66A6C9ABC2FD25ED5D8 /* XCRemoteSwiftPackageReference "WhisperKit" */;
+			productName = WhisperKit;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 573C687D47C6A110254EA3D2 /* Project object */;
 }

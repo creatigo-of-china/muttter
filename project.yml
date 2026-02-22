@@ -6,6 +6,11 @@ options:
   xcodeVersion: "15"
   generateEmptyDirectories: true
 
+packages:
+  WhisperKit:
+    url: https://github.com/argmaxinc/WhisperKit
+    from: "0.9.0"
+
 settings:
   base:
     PRODUCT_NAME: Muttter
@@ -23,6 +28,8 @@ targets:
         excludes:
           - Resources/Info.plist
           - Resources/Muttter.entitlements
+    dependencies:
+      - package: WhisperKit
     info:
       path: Sources/Muttter/Resources/Info.plist
       properties:

@@ -1,166 +1,245 @@
-import Speech
+import Foundation
 import AVFoundation
+import CoreAudio
+import WhisperKit
 
-// SFSpeechRecognizer — 实时流式中英混合识别
-// 无需 Whisper 模型，内置于 macOS，延迟 <300ms
+// WhisperKit — Whisper large-v3 本地识别，ANE 加速，零 API 成本
+// 替代 Apple SFSpeechRecognizer + Gemini API 方案
+// 中英文混合识别，编程术语直接准确
 class SpeechEngine: NSObject {
 
-    var onPartialResult: ((String) -> Void)?
     var onFinalResult: ((String) -> Void)?
     var onError: ((Error) -> Void)?
     var onAudioLevel: ((Float) -> Void)?
+    var onModelReady: (() -> Void)?
+    var onLoadingStatus: ((String?) -> Void)?
 
     private(set) var isRecording = false
+    private(set) var isModelReady = false
 
-    private var recognizer: SFSpeechRecognizer?
-    private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
-    private var recognitionTask: SFSpeechRecognitionTask?
+    private var whisperKit: WhisperKit?
     private var audioEngine = AVAudioEngine()
+    private var nativeSampleRate: Double = 44100
 
-    // VAD：静音 1.5s 自动停止
+    // Thread-safe audio buffer (written from audio thread, read atomically)
+    private let bufferQueue = DispatchQueue(label: "com.creatigo.muttter.audiobuffer")
+    private var _audioBuffer: [Float] = []
+
+    // VAD: 1.5s 静音自动停止
     private var silenceTimer: Timer?
     private let silenceThreshold: TimeInterval = 1.5
-
-    // 编程术语上下文提示
-    private let contextualStrings = [
-        "useState", "useEffect", "useCallback", "useMemo", "useRef",
-        "React", "TypeScript", "JavaScript", "Next.js", "Tailwind",
-        "CSS", "API", "REST", "GraphQL", "async", "await", "Promise",
-        "component", "props", "hook", "context", "Redux",
-        "Node.js", "npm", "yarn", "Docker", "Git", "GitHub",
-        "Claude", "Claude Code", "Anthropic", "GPT",
-        "Vercel", "AWS", "Supabase", "Prisma", "PostgreSQL",
-        "interface", "type", "generic", "enum", "class",
-        "重构", "组件", "函数", "变量", "接口", "部署", "测试"
-    ]
+    private let speechRMSThreshold: Float = 0.015
 
     override init() {
         super.init()
-        setupRecognizer()
     }
 
-    private func setupRecognizer() {
-        recognizer = SFSpeechRecognizer(locale: Locale(identifier: "zh-CN"))
-        if recognizer == nil || !(recognizer?.isAvailable ?? false) {
-            recognizer = SFSpeechRecognizer()
+    // MARK: - Model Loading
+
+    func loadModel() {
+        Task {
+            do {
+                DispatchQueue.main.async { self.onLoadingStatus?("正在加载 Whisper 模型...") }
+
+                let config = WhisperKitConfig(
+                    model: "openai_whisper-large-v3",
+                    verbose: false,
+                    logLevel: .none,
+                    prewarm: true,
+                    load: true,
+                    download: true
+                )
+                let pipe = try await WhisperKit(config)
+                whisperKit = pipe
+
+                DispatchQueue.main.async {
+                    self.isModelReady = true
+                    self.onLoadingStatus?(nil)
+                    self.onModelReady?()
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    self.onLoadingStatus?("模型加载失败")
+                    self.onError?(error)
+                }
+            }
         }
-        recognizer?.delegate = self
     }
+
+    // MARK: - Recording
 
     func startRecording(deviceID: AudioDeviceID? = nil) {
-        guard let recognizer, recognizer.isAvailable else {
-            DispatchQueue.main.async { self.onError?(SpeechError.recognizerUnavailable) }
+        guard isModelReady else {
+            DispatchQueue.main.async { self.onError?(SpeechError.modelNotReady) }
             return
         }
-
-        guard SFSpeechRecognizer.authorizationStatus() == .authorized else {
-            DispatchQueue.main.async { self.onError?(SpeechError.notAuthorized) }
-            return
-        }
+        guard !isRecording else { return }
 
         isRecording = true
+        bufferQueue.sync { _audioBuffer = [] }
 
         if let deviceID { setPreferredInputDevice(deviceID) }
 
-        recognitionRequest = SFSpeechAudioBufferRecognitionRequest()
-        guard let request = recognitionRequest else { return }
+        let inputNode = audioEngine.inputNode
+        nativeSampleRate = inputNode.outputFormat(forBus: 0).sampleRate
+        let format = inputNode.outputFormat(forBus: 0)
 
-        request.shouldReportPartialResults = true
-        request.taskHint = .dictation
-        request.contextualStrings = contextualStrings
+        inputNode.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self] buffer, _ in
+            guard let self,
+                  let channelData = buffer.floatChannelData?[0] else { return }
 
-        recognitionTask = recognizer.recognitionTask(with: request) { [weak self] result, error in
-            guard let self else { return }
+            let count = Int(buffer.frameLength)
+            guard count > 0 else { return }
+            let samples = Array(UnsafeBufferPointer(start: channelData, count: count))
 
-            if let error {
-                let nsError = error as NSError
-                // 301 = 正常取消，忽略
-                if nsError.domain != "kAFAssistantErrorDomain" || nsError.code != 301 {
-                    DispatchQueue.main.async { self.onError?(error) }
-                }
-                return
-            }
+            self.bufferQueue.async { self._audioBuffer.append(contentsOf: samples) }
 
-            guard let result else { return }
+            // RMS for VAD and waveform visualization
+            let sumSq = samples.reduce(Float(0)) { $0 + $1 * $1 }
+            let rms = sqrt(sumSq / Float(count))
 
-            let text = result.bestTranscription.formattedString
-
-            if result.isFinal {
-                self.stopSilenceTimer()
-                DispatchQueue.main.async { self.onFinalResult?(text) }
-            } else {
-                DispatchQueue.main.async {
-                    self.onPartialResult?(text)
+            DispatchQueue.main.async {
+                self.onAudioLevel?(min(rms * 12, 1.0))
+                if rms > self.speechRMSThreshold {
                     self.resetSilenceTimer()
                 }
             }
         }
 
-        let inputNode = audioEngine.inputNode
-        let recordingFormat = inputNode.outputFormat(forBus: 0)
-
-        inputNode.installTap(onBus: 0, bufferSize: 1024, format: recordingFormat) { [weak self] buffer, _ in
-            self?.recognitionRequest?.append(buffer)
-            self?.processAudioLevel(buffer)
-        }
-
         audioEngine.prepare()
         do {
             try audioEngine.start()
+            DispatchQueue.main.async {
+                // Max 30s fallback timer
+                self.silenceTimer = Timer.scheduledTimer(
+                    withTimeInterval: 30.0, repeats: false
+                ) { [weak self] _ in
+                    self?.stopAndTranscribe()
+                }
+            }
         } catch {
-            DispatchQueue.main.async { self.onError?(error) }
             isRecording = false
-            return
+            audioEngine.inputNode.removeTap(onBus: 0)
+            DispatchQueue.main.async { self.onError?(error) }
         }
-
-        DispatchQueue.main.async { self.startSilenceTimer() }
     }
 
     func stopRecording() {
         guard isRecording else { return }
-        isRecording = false
-
-        stopSilenceTimer()
-        audioEngine.stop()
-        audioEngine.inputNode.removeTap(onBus: 0)
-        recognitionRequest?.endAudio()
-        recognitionRequest = nil
+        stopAndTranscribe()
     }
 
-    // MARK: - VAD
+    // MARK: - Transcription
 
-    private func startSilenceTimer() {
-        silenceTimer = Timer.scheduledTimer(withTimeInterval: silenceThreshold, repeats: false) { [weak self] _ in
-            guard let self, self.isRecording else { return }
-            self.stopRecording()
+    private func stopAndTranscribe() {
+        guard isRecording else { return }
+        isRecording = false
+
+        silenceTimer?.invalidate()
+        silenceTimer = nil
+
+        audioEngine.stop()
+        audioEngine.inputNode.removeTap(onBus: 0)
+
+        let capturedBuffer = bufferQueue.sync {
+            let copy = _audioBuffer
+            _audioBuffer = []
+            return copy
+        }
+
+        // Need at least 0.5s of audio
+        let minSamples = Int(nativeSampleRate * 0.5)
+        guard capturedBuffer.count > minSamples else { return }
+
+        Task {
+            do {
+                let whisperSamples = try downsample(capturedBuffer, from: nativeSampleRate, to: 16000)
+
+                var options = DecodingOptions()
+                options.task = .transcribe
+                options.language = "zh"
+                options.temperature = 0.0
+                options.usePrefillPrompt = true
+                options.skipSpecialTokens = true
+                options.withoutTimestamps = true
+
+                guard let results = try await whisperKit?.transcribe(
+                    audioArray: whisperSamples,
+                    decodeOptions: options
+                ), !results.isEmpty else { return }
+
+                let text = results.compactMap { $0.text }
+                    .joined()
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+
+                guard !text.isEmpty else { return }
+
+                DispatchQueue.main.async { self.onFinalResult?(text) }
+
+            } catch {
+                DispatchQueue.main.async { self.onError?(error) }
+            }
         }
     }
 
+    // MARK: - Audio Downsampling (native rate → 16kHz for Whisper)
+
+    private func downsample(_ samples: [Float], from srcRate: Double, to dstRate: Double) throws -> [Float] {
+        guard srcRate != dstRate else { return samples }
+
+        let srcFormat = AVAudioFormat(
+            commonFormat: .pcmFormatFloat32,
+            sampleRate: srcRate, channels: 1, interleaved: false)!
+        let dstFormat = AVAudioFormat(
+            commonFormat: .pcmFormatFloat32,
+            sampleRate: dstRate, channels: 1, interleaved: false)!
+
+        guard let converter = AVAudioConverter(from: srcFormat, to: dstFormat) else {
+            throw SpeechError.audioSetupFailed
+        }
+
+        let frameCount = AVAudioFrameCount(samples.count)
+        guard let inBuffer = AVAudioPCMBuffer(pcmFormat: srcFormat, frameCapacity: frameCount) else {
+            throw SpeechError.audioSetupFailed
+        }
+        inBuffer.frameLength = frameCount
+        samples.withUnsafeBufferPointer { ptr in
+            inBuffer.floatChannelData![0].update(from: ptr.baseAddress!, count: samples.count)
+        }
+
+        let outFrames = AVAudioFrameCount(Double(samples.count) * dstRate / srcRate) + 1
+        guard let outBuffer = AVAudioPCMBuffer(pcmFormat: dstFormat, frameCapacity: outFrames) else {
+            throw SpeechError.audioSetupFailed
+        }
+
+        var inputProvided = false
+        let status = converter.convert(to: outBuffer, error: nil) { _, outStatus in
+            if inputProvided {
+                outStatus.pointee = .noDataNow
+                return nil
+            }
+            inputProvided = true
+            outStatus.pointee = .haveData
+            return inBuffer
+        }
+
+        guard status != .error, let channelData = outBuffer.floatChannelData?[0] else {
+            throw SpeechError.audioSetupFailed
+        }
+
+        return Array(UnsafeBufferPointer(start: channelData, count: Int(outBuffer.frameLength)))
+    }
+
+    // MARK: - VAD Helpers
+
     private func resetSilenceTimer() {
         silenceTimer?.invalidate()
-        startSilenceTimer()
+        silenceTimer = Timer.scheduledTimer(withTimeInterval: silenceThreshold, repeats: false) { [weak self] _ in
+            self?.stopAndTranscribe()
+        }
     }
 
-    private func stopSilenceTimer() {
-        silenceTimer?.invalidate()
-        silenceTimer = nil
-    }
-
-    // MARK: - 音量分析
-
-    private func processAudioLevel(_ buffer: AVAudioPCMBuffer) {
-        guard let channelData = buffer.floatChannelData?[0] else { return }
-        let frameLength = Int(buffer.frameLength)
-        guard frameLength > 0 else { return }
-
-        var sum: Float = 0
-        for i in 0..<frameLength { sum += abs(channelData[i]) }
-        let normalized = min((sum / Float(frameLength)) * 20, 1.0)
-
-        DispatchQueue.main.async { self.onAudioLevel?(normalized) }
-    }
-
-    // MARK: - 设备切换
+    // MARK: - Device Selection
 
     private func setPreferredInputDevice(_ deviceID: AudioDeviceID) {
         var mutableDeviceID = deviceID
@@ -178,22 +257,14 @@ class SpeechEngine: NSObject {
     }
 }
 
-extension SpeechEngine: SFSpeechRecognizerDelegate {
-    func speechRecognizer(_ speechRecognizer: SFSpeechRecognizer, availabilityDidChange available: Bool) {
-        if !available {
-            DispatchQueue.main.async { self.onError?(SpeechError.recognizerUnavailable) }
-        }
-    }
-}
-
 enum SpeechError: LocalizedError {
-    case recognizerUnavailable
-    case notAuthorized
+    case modelNotReady
+    case audioSetupFailed
 
     var errorDescription: String? {
         switch self {
-        case .recognizerUnavailable: return "语音识别不可用，请检查网络连接"
-        case .notAuthorized: return "请在系统设置中允许语音识别权限"
+        case .modelNotReady: return "Whisper 模型尚未加载，请稍候..."
+        case .audioSetupFailed: return "音频设备初始化失败"
         }
     }
 }

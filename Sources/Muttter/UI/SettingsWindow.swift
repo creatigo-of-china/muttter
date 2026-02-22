@@ -9,10 +9,10 @@ class SettingsWindow {
         if window == nil {
             let view = SettingsView()
             let hosting = NSHostingView(rootView: view)
-            hosting.setFrameSize(NSSize(width: 480, height: 420))
+            hosting.setFrameSize(NSSize(width: 480, height: 400))
 
             let w = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 480, height: 420),
+                contentRect: NSRect(x: 0, y: 0, width: 480, height: 400),
                 styleMask: [.titled, .closable],
                 backing: .buffered,
                 defer: false
@@ -29,41 +29,28 @@ class SettingsWindow {
 }
 
 struct SettingsView: View {
-    @AppStorage("gemini_api_key") private var geminiKey = ""
-    @AppStorage("semantic_correction_enabled") private var semanticEnabled = true
     @AppStorage("auto_paste_delay") private var autoPasteDelay = 3.0
     @AppStorage("silence_threshold") private var silenceThreshold = 1.5
-    @State private var showKey = false
-    @State private var testStatus = ""
+    @State private var launchAtLogin = LaunchAgentManager.shared.isEnabled
+
+    var modelCacheSize: String {
+        guard let cacheURL = FileManager.default
+            .urls(for: .cachesDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("huggingface/hub") else { return "未知" }
+        let size = (try? FileManager.default.allocatedSizeOfDirectory(at: cacheURL)) ?? 0
+        guard size > 0 else { return "未下载" }
+        return String(format: "%.1f GB", Double(size) / 1_073_741_824)
+    }
 
     var body: some View {
         Form {
-            Section("Gemini API（语义纠错引擎）") {
-                HStack {
-                    if showKey {
-                        TextField("Gemini API Key", text: $geminiKey)
-                            .textFieldStyle(.roundedBorder)
-                    } else {
-                        SecureField("Gemini API Key", text: $geminiKey)
-                            .textFieldStyle(.roundedBorder)
-                    }
-                    Button(showKey ? "隐藏" : "显示") { showKey.toggle() }
-                        .controlSize(.small)
-                }
-
-                Text("密钥存储于 macOS Keychain，不进入代码或 iCloud")
+            Section("识别引擎") {
+                LabeledContent("模型") { Text("Whisper large-v3（本地）") }
+                LabeledContent("加速") { Text("Apple Neural Engine") }
+                LabeledContent("模型缓存") { Text(modelCacheSize) }
+                Text("首次启动需下载约 3GB，之后完全离线运行，无 API 费用")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-
-                Toggle("启用语义纠错（推荐，显著提升准确率）", isOn: $semanticEnabled)
-
-                HStack {
-                    Button("测试连接") { testConnection() }
-                        .controlSize(.small)
-                    Text(testStatus)
-                        .font(.caption)
-                        .foregroundStyle(testStatus.contains("成功") ? .green : .red)
-                }
             }
 
             Section("识别设置") {
@@ -86,32 +73,47 @@ struct SettingsView: View {
                 }
             }
 
+            Section("系统") {
+                Toggle("开机自启动", isOn: $launchAtLogin)
+                    .onChange(of: launchAtLogin) { _, newValue in
+                        LaunchAgentManager.shared.setEnabled(newValue)
+                    }
+            }
+
             Section("热键") {
                 LabeledContent("开始/停止录音") { Text("⌘⇧Space") }
                 LabeledContent("粘贴上一条") { Text("⌘⇧V") }
-                LabeledContent("纠正上一条") { Text("⌘⇧Z") }
+                LabeledContent("重新编辑上一条") { Text("⌘⇧Z") }
                 Text("在任何 App 中均可使用，无需激活喃喃")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
             Section("关于") {
                 LabeledContent("版本") { Text("1.0.0 喃喃") }
-                LabeledContent("识别引擎") { Text("Apple SFSpeechRecognizer") }
-                LabeledContent("语义引擎") { Text("Gemini 2.0 Flash") }
+                LabeledContent("识别引擎") { Text("Whisper large-v3 (OpenAI)") }
+                LabeledContent("运行方式") { Text("完全本地，离线，零成本") }
             }
         }
         .formStyle(.grouped)
         .padding()
     }
+}
 
-    private func testConnection() {
-        testStatus = "测试中..."
-        Task {
-            let corrector = SemanticCorrector()
-            let result = await corrector.correct("test connection react usestate hook")
-            await MainActor.run {
-                testStatus = result != nil ? "连接成功 ✓" : "连接失败，检查 Key"
+// MARK: - FileManager helper
+
+extension FileManager {
+    func allocatedSizeOfDirectory(at url: URL) throws -> Int {
+        var totalSize = 0
+        let keys: Set<URLResourceKey> = [.totalFileAllocatedSizeKey, .isDirectoryKey]
+        guard let enumerator = enumerator(at: url, includingPropertiesForKeys: Array(keys)) else {
+            return 0
+        }
+        for case let fileURL as URL in enumerator {
+            let rv = try fileURL.resourceValues(forKeys: keys)
+            if rv.isDirectory == false {
+                totalSize += rv.totalFileAllocatedSize ?? 0
             }
         }
+        return totalSize
     }
 }
