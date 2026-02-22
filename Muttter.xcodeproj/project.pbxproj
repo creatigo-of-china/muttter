@@ -1,0 +1,363 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		1EBE42AE6FD3019D7704AC65 /* PersonalAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61237EB9734A026B00C9AE5B /* PersonalAdapter.swift */; };
+		6A42D6B7C8643BF2976C5AB0 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB8A1ABA42A98215BC4879B8 /* main.swift */; };
+		80805F2ABAC61A36E64E350E /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0C33145A3CFD6A29CB96DC8 /* AppDelegate.swift */; };
+		86F8C42A1D439FD927D7B727 /* SettingsWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFB15780A79C17FFB0FEA1D7 /* SettingsWindow.swift */; };
+		8AF14147F5307EAD8CBC35FF /* MenuBarManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A54B9C530E1147CDA6E86A2B /* MenuBarManager.swift */; };
+		A9B5084D905F539BE3E94FCF /* SemanticCorrector.swift in Sources */ = {isa = PBXBuildFile; fileRef = B62510D4D35521C08D9ACCE0 /* SemanticCorrector.swift */; };
+		A9DC00CAD4F22C6B82A1DFA8 /* FloatingPillWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B16B5E1F8E3426F017EA6D6 /* FloatingPillWindow.swift */; };
+		B73E5F175FB11D1711113E82 /* SpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59BD04655AEAD20DC2A18F7A /* SpeechEngine.swift */; };
+		C1236A332FEC1A088BD64038 /* HotkeyManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF98AC2B1C3A864FE635AB2C /* HotkeyManager.swift */; };
+		D95957CE74B3112F405BBD5D /* OutputEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = E25B236D679F9E6976EECD9F /* OutputEngine.swift */; };
+		DAE8ED27105E9E9D03243CEC /* AudioRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65B802F981F25E74761D253E /* AudioRouter.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		59BD04655AEAD20DC2A18F7A /* SpeechEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechEngine.swift; sourceTree = "<group>"; };
+		61237EB9734A026B00C9AE5B /* PersonalAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalAdapter.swift; sourceTree = "<group>"; };
+		65B802F981F25E74761D253E /* AudioRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioRouter.swift; sourceTree = "<group>"; };
+		8946EB7EA2DB6745A55913B4 /* Muttter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Muttter.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9B16B5E1F8E3426F017EA6D6 /* FloatingPillWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingPillWindow.swift; sourceTree = "<group>"; };
+		A54B9C530E1147CDA6E86A2B /* MenuBarManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarManager.swift; sourceTree = "<group>"; };
+		AFB15780A79C17FFB0FEA1D7 /* SettingsWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindow.swift; sourceTree = "<group>"; };
+		B62510D4D35521C08D9ACCE0 /* SemanticCorrector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SemanticCorrector.swift; sourceTree = "<group>"; };
+		BF98AC2B1C3A864FE635AB2C /* HotkeyManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotkeyManager.swift; sourceTree = "<group>"; };
+		C0C33145A3CFD6A29CB96DC8 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		E25B236D679F9E6976EECD9F /* OutputEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutputEngine.swift; sourceTree = "<group>"; };
+		EB8A1ABA42A98215BC4879B8 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		0F13D4514181F1399341C6DC /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				9B16B5E1F8E3426F017EA6D6 /* FloatingPillWindow.swift */,
+				AFB15780A79C17FFB0FEA1D7 /* SettingsWindow.swift */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+		36FFA0271233C75F8A8B4596 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				C0C33145A3CFD6A29CB96DC8 /* AppDelegate.swift */,
+				BF98AC2B1C3A864FE635AB2C /* HotkeyManager.swift */,
+				EB8A1ABA42A98215BC4879B8 /* main.swift */,
+				A54B9C530E1147CDA6E86A2B /* MenuBarManager.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		604591CE7A4B481E716C08BB /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				8946EB7EA2DB6745A55913B4 /* Muttter.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		93420AAA0CA3D41694EE7758 /* Muttter */ = {
+			isa = PBXGroup;
+			children = (
+				36FFA0271233C75F8A8B4596 /* App */,
+				D3BB1A9CFA2ED38140F92900 /* Core */,
+				D5107BD05B2132D2BD9209B1 /* Learning */,
+				0F13D4514181F1399341C6DC /* UI */,
+			);
+			name = Muttter;
+			path = Sources/Muttter;
+			sourceTree = "<group>";
+		};
+		9AC164EC49FDCBAC8098C26B = {
+			isa = PBXGroup;
+			children = (
+				93420AAA0CA3D41694EE7758 /* Muttter */,
+				604591CE7A4B481E716C08BB /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		D3BB1A9CFA2ED38140F92900 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				65B802F981F25E74761D253E /* AudioRouter.swift */,
+				E25B236D679F9E6976EECD9F /* OutputEngine.swift */,
+				B62510D4D35521C08D9ACCE0 /* SemanticCorrector.swift */,
+				59BD04655AEAD20DC2A18F7A /* SpeechEngine.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		D5107BD05B2132D2BD9209B1 /* Learning */ = {
+			isa = PBXGroup;
+			children = (
+				61237EB9734A026B00C9AE5B /* PersonalAdapter.swift */,
+			);
+			path = Learning;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		BC3D1DB0B84704D349049228 /* Muttter */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = EA986DE1E12CB3B70431F5E7 /* Build configuration list for PBXNativeTarget "Muttter" */;
+			buildPhases = (
+				9B504799F7479C724BD7A782 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Muttter;
+			packageProductDependencies = (
+			);
+			productName = Muttter;
+			productReference = 8946EB7EA2DB6745A55913B4 /* Muttter.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		573C687D47C6A110254EA3D2 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					BC3D1DB0B84704D349049228 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 8C304A21EEDE98E27393D144 /* Build configuration list for PBXProject "Muttter" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 9AC164EC49FDCBAC8098C26B;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				BC3D1DB0B84704D349049228 /* Muttter */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		9B504799F7479C724BD7A782 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				80805F2ABAC61A36E64E350E /* AppDelegate.swift in Sources */,
+				DAE8ED27105E9E9D03243CEC /* AudioRouter.swift in Sources */,
+				A9DC00CAD4F22C6B82A1DFA8 /* FloatingPillWindow.swift in Sources */,
+				C1236A332FEC1A088BD64038 /* HotkeyManager.swift in Sources */,
+				8AF14147F5307EAD8CBC35FF /* MenuBarManager.swift in Sources */,
+				D95957CE74B3112F405BBD5D /* OutputEngine.swift in Sources */,
+				1EBE42AE6FD3019D7704AC65 /* PersonalAdapter.swift in Sources */,
+				A9B5084D905F539BE3E94FCF /* SemanticCorrector.swift in Sources */,
+				86F8C42A1D439FD927D7B727 /* SettingsWindow.swift in Sources */,
+				B73E5F175FB11D1711113E82 /* SpeechEngine.swift in Sources */,
+				6A42D6B7C8643BF2976C5AB0 /* main.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		4E5E07AC73FED12B4C4431C4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = Muttter;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.9;
+			};
+			name = Release;
+		};
+		573DD7336410B4374A321F9E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Sources/Muttter/Resources/Muttter.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = Sources/Muttter/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.creatigo.muttter;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		C231843D5E9A2E0F48F2AA04 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = Muttter;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.9;
+			};
+			name = Debug;
+		};
+		E5BC494422AB789DB11A35E1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Sources/Muttter/Resources/Muttter.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = Sources/Muttter/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.creatigo.muttter;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		8C304A21EEDE98E27393D144 /* Build configuration list for PBXProject "Muttter" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C231843D5E9A2E0F48F2AA04 /* Debug */,
+				4E5E07AC73FED12B4C4431C4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		EA986DE1E12CB3B70431F5E7 /* Build configuration list for PBXNativeTarget "Muttter" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				573DD7336410B4374A321F9E /* Debug */,
+				E5BC494422AB789DB11A35E1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 573C687D47C6A110254EA3D2 /* Project object */;
+}

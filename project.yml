@@ -1,0 +1,47 @@
+name: Muttter
+options:
+  bundleIdPrefix: com.creatigo
+  deploymentTarget:
+    macOS: "14.0"
+  xcodeVersion: "15"
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    PRODUCT_NAME: Muttter
+    SWIFT_VERSION: "5.9"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ""   # Xcode 里选自己的 Team 即可
+
+targets:
+  Muttter:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/Muttter
+        excludes:
+          - Resources/Info.plist
+          - Resources/Muttter.entitlements
+    info:
+      path: Sources/Muttter/Resources/Info.plist
+      properties:
+        CFBundleName: 喃喃
+        CFBundleDisplayName: "喃喃 Muttter"
+        CFBundleIdentifier: com.creatigo.muttter
+        CFBundleVersion: "1"
+        CFBundleShortVersionString: "1.0.0"
+        CFBundlePackageType: APPL
+        LSUIElement: true
+        LSMinimumSystemVersion: "14.0"
+        NSMicrophoneUsageDescription: "喃喃需要麦克风权限来录制您的语音，进行实时转文字。"
+        NSSpeechRecognitionUsageDescription: "喃喃使用苹果语音识别将您说的话转为文字，支持中英文混合输入。"
+        NSAppleEventsUsageDescription: "喃喃需要此权限将识别的文字粘贴到当前光标位置。"
+    entitlements:
+      path: Sources/Muttter/Resources/Muttter.entitlements
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.creatigo.muttter
+        CODE_SIGN_ENTITLEMENTS: Sources/Muttter/Resources/Muttter.entitlements
+        INFOPLIST_FILE: Sources/Muttter/Resources/Info.plist
+        ENABLE_HARDENED_RUNTIME: YES
