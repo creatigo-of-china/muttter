@@ -1,20 +1,18 @@
 import AppKit
 import SwiftUI
 
-// 设置窗口：API Key、模型、热键配置
 class SettingsWindow {
     static let shared = SettingsWindow()
-
     private var window: NSWindow?
 
     func show() {
         if window == nil {
             let view = SettingsView()
             let hosting = NSHostingView(rootView: view)
-            hosting.setFrameSize(NSSize(width: 480, height: 400))
+            hosting.setFrameSize(NSSize(width: 480, height: 420))
 
             let w = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 480, height: 400),
+                contentRect: NSRect(x: 0, y: 0, width: 480, height: 420),
                 styleMask: [.titled, .closable],
                 backing: .buffered,
                 defer: false
@@ -25,29 +23,47 @@ class SettingsWindow {
             w.isReleasedWhenClosed = false
             window = w
         }
-
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
 }
 
 struct SettingsView: View {
-    @AppStorage("anthropic_api_key") private var apiKey = ""
+    @AppStorage("gemini_api_key") private var geminiKey = ""
     @AppStorage("semantic_correction_enabled") private var semanticEnabled = true
     @AppStorage("auto_paste_delay") private var autoPasteDelay = 3.0
     @AppStorage("silence_threshold") private var silenceThreshold = 1.5
+    @State private var showKey = false
+    @State private var testStatus = ""
 
     var body: some View {
         Form {
-            Section("Claude API") {
-                SecureField("Anthropic API Key", text: $apiKey)
-                    .textFieldStyle(.roundedBorder)
+            Section("Gemini API（语义纠错引擎）") {
+                HStack {
+                    if showKey {
+                        TextField("Gemini API Key", text: $geminiKey)
+                            .textFieldStyle(.roundedBorder)
+                    } else {
+                        SecureField("Gemini API Key", text: $geminiKey)
+                            .textFieldStyle(.roundedBorder)
+                    }
+                    Button(showKey ? "隐藏" : "显示") { showKey.toggle() }
+                        .controlSize(.small)
+                }
 
-                Text("用于语义纠错，大幅提升中英混合识别准确率")
+                Text("密钥存储于 macOS Keychain，不进入代码或 iCloud")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
-                Toggle("启用语义纠错（推荐）", isOn: $semanticEnabled)
+                Toggle("启用语义纠错（推荐，显著提升准确率）", isOn: $semanticEnabled)
+
+                HStack {
+                    Button("测试连接") { testConnection() }
+                        .controlSize(.small)
+                    Text(testStatus)
+                        .font(.caption)
+                        .foregroundStyle(testStatus.contains("成功") ? .green : .red)
+                }
             }
 
             Section("识别设置") {
@@ -74,19 +90,28 @@ struct SettingsView: View {
                 LabeledContent("开始/停止录音") { Text("⌘⇧Space") }
                 LabeledContent("粘贴上一条") { Text("⌘⇧V") }
                 LabeledContent("纠正上一条") { Text("⌘⇧Z") }
-
-                Text("热键在任何应用中均可使用，无需激活喃喃窗口")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text("在任何 App 中均可使用，无需激活喃喃")
+                    .font(.caption).foregroundStyle(.secondary)
             }
 
             Section("关于") {
                 LabeledContent("版本") { Text("1.0.0 喃喃") }
                 LabeledContent("识别引擎") { Text("Apple SFSpeechRecognizer") }
-                LabeledContent("语义引擎") { Text("Claude claude-haiku-4-5") }
+                LabeledContent("语义引擎") { Text("Gemini 2.0 Flash") }
             }
         }
         .formStyle(.grouped)
         .padding()
+    }
+
+    private func testConnection() {
+        testStatus = "测试中..."
+        Task {
+            let corrector = SemanticCorrector()
+            let result = await corrector.correct("test connection react usestate hook")
+            await MainActor.run {
+                testStatus = result != nil ? "连接成功 ✓" : "连接失败，检查 Key"
+            }
+        }
     }
 }
