@@ -19,10 +19,12 @@
 		C1236A332FEC1A088BD64038 /* HotkeyManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF98AC2B1C3A864FE635AB2C /* HotkeyManager.swift */; };
 		D95957CE74B3112F405BBD5D /* OutputEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = E25B236D679F9E6976EECD9F /* OutputEngine.swift */; };
 		DAE8ED27105E9E9D03243CEC /* AudioRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65B802F981F25E74761D253E /* AudioRouter.swift */; };
+		DF9079CAB087DE5DC84F5B04 /* FloatingMicButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FB2EF736D633B7DFE26FC60 /* FloatingMicButton.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		59BD04655AEAD20DC2A18F7A /* SpeechEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechEngine.swift; sourceTree = "<group>"; };
+		5FB2EF736D633B7DFE26FC60 /* FloatingMicButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingMicButton.swift; sourceTree = "<group>"; };
 		61237EB9734A026B00C9AE5B /* PersonalAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalAdapter.swift; sourceTree = "<group>"; };
 		65B802F981F25E74761D253E /* AudioRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioRouter.swift; sourceTree = "<group>"; };
 		80429B5E16768F7FD684C208 /* LaunchAgentManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAgentManager.swift; sourceTree = "<group>"; };
@@ -51,6 +53,7 @@
 		0F13D4514181F1399341C6DC /* UI */ = {
 			isa = PBXGroup;
 			children = (
+				5FB2EF736D633B7DFE26FC60 /* FloatingMicButton.swift */,
 				9B16B5E1F8E3426F017EA6D6 /* FloatingPillWindow.swift */,
 				AFB15780A79C17FFB0FEA1D7 /* SettingsWindow.swift */,
 			);
@@ -181,6 +184,7 @@
 			files = (
 				80805F2ABAC61A36E64E350E /* AppDelegate.swift in Sources */,
 				DAE8ED27105E9E9D03243CEC /* AudioRouter.swift in Sources */,
+				DF9079CAB087DE5DC84F5B04 /* FloatingMicButton.swift in Sources */,
 				A9DC00CAD4F22C6B82A1DFA8 /* FloatingPillWindow.swift in Sources */,
 				C1236A332FEC1A088BD64038 /* HotkeyManager.swift in Sources */,
 				79CAD37A6AD7953481799107 /* LaunchAgentManager.swift in Sources */,

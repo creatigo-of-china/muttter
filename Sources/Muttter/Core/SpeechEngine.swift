@@ -3,12 +3,14 @@ import AVFoundation
 import CoreAudio
 import WhisperKit
 
-// WhisperKit — Whisper large-v3 本地识别，ANE 加速，零 API 成本
-// 替代 Apple SFSpeechRecognizer + Gemini API 方案
-// 中英文混合识别，编程术语直接准确
+// WhisperKit AudioStreamTranscriber — 真流式识别，对标 F5 实时性
+// 架构：流式边录边转 → 停止后最终精修转录
+// 模型：large-v3-turbo（1.5GB，~0.5-1s 推理，比 large-v3 快 6x）
+// 语言：zh 固定，Whisper zh 模式原生支持中英混合 code-switching
 class SpeechEngine: NSObject {
 
     var onFinalResult: ((String) -> Void)?
+    var onPartialResult: ((String) -> Void)?
     var onError: ((Error) -> Void)?
     var onAudioLevel: ((Float) -> Void)?
     var onModelReady: (() -> Void)?
@@ -16,19 +18,22 @@ class SpeechEngine: NSObject {
 
     private(set) var isRecording = false
     private(set) var isModelReady = false
+    // Guards against starting a new recording while stopStreamTranscription() is still
+    // running asynchronously (tap not yet removed → installTapOnBus crash)
+    private var isFinalizingRecording = false
 
     private var whisperKit: WhisperKit?
-    private var audioEngine = AVAudioEngine()
-    private var nativeSampleRate: Double = 44100
+    private var streamTranscriber: AudioStreamTranscriber?
+    private var recordingTask: Task<Void, Never>?
+    private var lastPartialText: String = ""
 
-    // Thread-safe audio buffer (written from audio thread, read atomically)
-    private let bufferQueue = DispatchQueue(label: "com.creatigo.muttter.audiobuffer")
-    private var _audioBuffer: [Float] = []
-
-    // VAD: 1.5s 静音自动停止
+    // VAD: 静音自动停止（从 UserDefaults 读取，Settings 滑块可调，默认 3.0s）
     private var silenceTimer: Timer?
-    private let silenceThreshold: TimeInterval = 1.5
-    private let speechRMSThreshold: Float = 0.015
+    private var hardTimeoutTimer: Timer?  // 绝对上限，防止无限录音
+    private var silenceThreshold: TimeInterval {
+        let v = UserDefaults.standard.double(forKey: "silence_threshold")
+        return v > 0 ? v : 3.0
+    }
 
     override init() {
         super.init()
@@ -39,195 +44,286 @@ class SpeechEngine: NSObject {
     func loadModel() {
         Task {
             do {
-                DispatchQueue.main.async { self.onLoadingStatus?("正在加载 Whisper 模型...") }
+                DispatchQueue.main.async { self.onLoadingStatus?("正在加载模型...") }
+
+                // 直接用本地 modelFolder 路径，download: false — 完全跳过网络验证
+                // 模型确认位于 ~/Documents/huggingface/models/argmaxinc/whisperkit-coreml/openai_whisper-large-v3_turbo
+                let modelFolder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+                    .appendingPathComponent("huggingface/models/argmaxinc/whisperkit-coreml/openai_whisper-large-v3_turbo")
+                    .path
+
+                NSLog("[SpeechEngine] loadModel start, modelFolder=\(modelFolder)")
 
                 let config = WhisperKitConfig(
-                    model: "openai_whisper-large-v3",
+                    modelFolder: modelFolder,
                     verbose: false,
                     logLevel: .none,
                     prewarm: true,
                     load: true,
-                    download: true
+                    download: false
                 )
+                NSLog("[SpeechEngine] WhisperKit init starting...")
                 let pipe = try await WhisperKit(config)
                 whisperKit = pipe
+                NSLog("[SpeechEngine] WhisperKit init done, tokenizer=\(pipe.tokenizer != nil)")
 
                 DispatchQueue.main.async {
                     self.isModelReady = true
                     self.onLoadingStatus?(nil)
                     self.onModelReady?()
+                    mlog("[SpeechEngine] isModelReady = true")
                 }
             } catch {
+                NSLog("[SpeechEngine] loadModel ERROR: \(error)")
                 DispatchQueue.main.async {
-                    self.onLoadingStatus?("模型加载失败")
+                    self.onLoadingStatus?("模型加载失败: \(error.localizedDescription)")
                     self.onError?(error)
                 }
             }
         }
     }
 
+    private func isModelCached() -> Bool {
+        // WhisperKit 0.15+ downloads to ~/Documents/huggingface/
+        let docsPath = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("huggingface/models/argmaxinc/whisperkit-coreml")
+        if let path = docsPath, FileManager.default.fileExists(atPath: path.path) {
+            return true
+        }
+        // Legacy path (older WhisperKit versions)
+        let cachePath = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("huggingface/hub/models--argmaxinc--whisperkit-coreml")
+        return cachePath.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
+    }
+
     // MARK: - Recording
 
     func startRecording(deviceID: AudioDeviceID? = nil) {
+        mlog("[SpeechEngine] startRecording called, isModelReady=\(isModelReady), isRecording=\(isRecording)")
         guard isModelReady else {
+            NSLog("[SpeechEngine] BLOCKED: model not ready")
             DispatchQueue.main.async { self.onError?(SpeechError.modelNotReady) }
             return
         }
-        guard !isRecording else { return }
+        guard !isRecording, !isFinalizingRecording else {
+            mlog("[SpeechEngine] startRecording BLOCKED: isRecording=\(isRecording) isFinalizingRecording=\(isFinalizingRecording)")
+            return
+        }
+        guard let wk = whisperKit, let tokenizer = wk.tokenizer else {
+            NSLog("[SpeechEngine] BLOCKED: whisperKit or tokenizer nil")
+            DispatchQueue.main.async { self.onError?(SpeechError.modelNotReady) }
+            return
+        }
 
         isRecording = true
-        bufferQueue.sync { _audioBuffer = [] }
+        lastPartialText = ""
 
-        if let deviceID { setPreferredInputDevice(deviceID) }
+        // 构建解码选项
+        var options = DecodingOptions()
+        options.task = .transcribe
+        options.language = "zh"          // 固定中文，支持中英混合 code-switching
+        options.temperature = 0.0
+        options.skipSpecialTokens = true
+        options.usePrefillPrompt = true
+        // promptTokens 引导 Whisper 输出带标点的中文技术内容
+        options.promptTokens = tokenizer.encode(
+            text: "以下是中英文混合的技术讨论，包含代码和编程术语。"
+        )
 
-        let inputNode = audioEngine.inputNode
-        nativeSampleRate = inputNode.outputFormat(forBus: 0).sampleRate
-        let format = inputNode.outputFormat(forBus: 0)
+        // 创建 AudioStreamTranscriber（WhisperKit 真流式 API）
+        let transcriber = AudioStreamTranscriber(
+            audioEncoder: wk.audioEncoder,
+            featureExtractor: wk.featureExtractor,
+            segmentSeeker: wk.segmentSeeker,
+            textDecoder: wk.textDecoder,
+            tokenizer: tokenizer,
+            audioProcessor: wk.audioProcessor,
+            decodingOptions: options,
+            silenceThreshold: 0.3,
+            useVAD: true,
+            stateChangeCallback: { [weak self] oldState, newState in
+                guard let self else { return }
 
-        inputNode.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self] buffer, _ in
-            guard let self,
-                  let channelData = buffer.floatChannelData?[0] else { return }
+                // 拼接已确认 + 待确认片段为当前部分结果
+                let confirmed = newState.confirmedSegments.map { $0.text }.joined()
+                let unconfirmed = newState.unconfirmedSegments.map { $0.text }.joined()
+                let partial = (confirmed + unconfirmed).trimmingCharacters(in: .whitespacesAndNewlines)
 
-            let count = Int(buffer.frameLength)
-            guard count > 0 else { return }
-            let samples = Array(UnsafeBufferPointer(start: channelData, count: count))
+                // 从 bufferEnergy 提取音频电平（用于波形动画）
+                let energySlice = newState.bufferEnergy.suffix(4)
+                let avgEnergy = energySlice.isEmpty ? Float(0) :
+                    energySlice.reduce(0, +) / Float(energySlice.count)
 
-            self.bufferQueue.async { self._audioBuffer.append(contentsOf: samples) }
+                DispatchQueue.main.async {
+                    self.onAudioLevel?(min(avgEnergy * 12, 1.0))
 
-            // RMS for VAD and waveform visualization
-            let sumSq = samples.reduce(Float(0)) { $0 + $1 * $1 }
-            let rms = sqrt(sumSq / Float(count))
+                    let hasNewText = !partial.isEmpty && partial != self.lastPartialText
+                    if hasNewText {
+                        self.lastPartialText = partial
+                        self.onPartialResult?(partial)
+                    }
 
-            DispatchQueue.main.async {
-                self.onAudioLevel?(min(rms * 12, 1.0))
-                if rms > self.speechRMSThreshold {
-                    self.resetSilenceTimer()
+                    // Reset silence timer only on actual speech activity:
+                    // new text arrived (definitive speech) OR energy clearly above ambient noise floor.
+                    // Unconditional reset was wrong — callbacks fire during ambient noise too,
+                    // causing the timer to never expire.
+                    if hasNewText || avgEnergy > 0.03 {
+                        self.resetSilenceTimer()
+                    }
                 }
+            }
+        )
+
+        streamTranscriber = transcriber
+
+        // 在后台任务中启动流式转录
+        mlog("[SpeechEngine] starting AudioStreamTranscriber...")
+        recordingTask = Task {
+            do {
+                try await transcriber.startStreamTranscription()
+                mlog("[SpeechEngine] startStreamTranscription ended normally")
+            } catch {
+                mlog("[SpeechEngine] startStreamTranscription ERROR: \(error)")
+                DispatchQueue.main.async { self.onError?(error) }
             }
         }
 
-        audioEngine.prepare()
-        do {
-            try audioEngine.start()
-            DispatchQueue.main.async {
-                // Max 30s fallback timer
-                self.silenceTimer = Timer.scheduledTimer(
-                    withTimeInterval: 30.0, repeats: false
-                ) { [weak self] _ in
-                    self?.stopAndTranscribe()
-                }
+        // 立即启动 3s 静音检测（按下即开始倒计时，说话会持续重置）
+        // + 120s 绝对上限（支持 1 分钟以上长句）
+        DispatchQueue.main.async {
+            self.resetSilenceTimer()
+            self.hardTimeoutTimer = Timer.scheduledTimer(
+                withTimeInterval: 120.0, repeats: false
+            ) { [weak self] _ in
+                self?.stopAndFinalize()
             }
-        } catch {
-            isRecording = false
-            audioEngine.inputNode.removeTap(onBus: 0)
-            DispatchQueue.main.async { self.onError?(error) }
         }
     }
 
     func stopRecording() {
         guard isRecording else { return }
-        stopAndTranscribe()
+        stopAndFinalize()
     }
 
-    // MARK: - Transcription
+    // MARK: - Stop & Final Transcription
 
-    private func stopAndTranscribe() {
+    private func stopAndFinalize() {
         guard isRecording else { return }
         isRecording = false
+        isFinalizingRecording = true  // block new recordings until tap is removed
 
         silenceTimer?.invalidate()
         silenceTimer = nil
+        hardTimeoutTimer?.invalidate()
+        hardTimeoutTimer = nil
 
-        audioEngine.stop()
-        audioEngine.inputNode.removeTap(onBus: 0)
-
-        let capturedBuffer = bufferQueue.sync {
-            let copy = _audioBuffer
-            _audioBuffer = []
-            return copy
+        guard let wk = whisperKit, let transcriber = streamTranscriber else {
+            isFinalizingRecording = false
+            return
         }
-
-        // Need at least 0.5s of audio
-        let minSamples = Int(nativeSampleRate * 0.5)
-        guard capturedBuffer.count > minSamples else { return }
+        streamTranscriber = nil
+        let capturedTask = recordingTask
+        recordingTask = nil
 
         Task {
-            do {
-                let whisperSamples = try downsample(capturedBuffer, from: nativeSampleRate, to: 16000)
+            // Capture streaming result before stopping.
+            // lastPartialText = confirmedSegments + unconfirmedSegments (grows over full recording).
+            // audioSamples may be trimmed for long recordings (only tail survives).
+            let streamingResult = self.lastPartialText
 
-                var options = DecodingOptions()
-                options.task = .transcribe
-                options.language = "zh"
-                options.temperature = 0.0
-                options.usePrefillPrompt = true
-                options.skipSpecialTokens = true
-                options.withoutTimestamps = true
+            // 停止流式录音（audioProcessor.stopRecording 内部调用），tap 在此之后移除
+            await transcriber.stopStreamTranscription()
+            capturedTask?.cancel()
 
-                guard let results = try await whisperKit?.transcribe(
-                    audioArray: whisperSamples,
-                    decodeOptions: options
-                ), !results.isEmpty else { return }
+            // tap 已移除，现在可以安全地允许新录音
+            DispatchQueue.main.async { self.isFinalizingRecording = false }
 
-                let text = results.compactMap { $0.text }
-                    .joined()
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
+            let samples = Array(wk.audioProcessor.audioSamples)
+            let minSamples = Int(Float(WhisperKit.sampleRate) * 0.5)
+            mlog("[SpeechEngine] stopAndFinalize: samples=\(samples.count) streaming='\(streamingResult.prefix(60))'")
 
-                guard !text.isEmpty else { return }
+            // Also transcribe available audio buffer (captures last unprocessed chunk / full
+            // audio for short recordings)
+            var tailText = ""
+            if samples.count > minSamples {
+                var finalOptions = DecodingOptions()
+                finalOptions.task = .transcribe
+                finalOptions.language = "zh"
+                finalOptions.temperature = 0.0
+                finalOptions.skipSpecialTokens = true
+                finalOptions.usePrefillPrompt = true
+                finalOptions.chunkingStrategy = .vad  // process all chunks, not just last 30s
+                if let tok = wk.tokenizer {
+                    finalOptions.promptTokens = tok.encode(
+                        text: "以下是中英文混合的技术讨论，包含代码和编程术语。"
+                    )
+                }
+                if let results = try? await wk.transcribe(audioArray: samples, decodeOptions: finalOptions),
+                   !results.isEmpty {
+                    let t = results.compactMap { $0.text }.joined()
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    mlog("[SpeechEngine] tailText: '\(t.prefix(60))'")
+                    if !self.isHallucination(t) { tailText = t }
+                }
+            }
 
-                DispatchQueue.main.async { self.onFinalResult?(text) }
+            // Pick whichever has more content:
+            //   tailText longer     → audioSamples has full audio (short/medium recording) ✓
+            //   streamingResult longer → buffer was trimmed, streaming covers full duration ✓
+            let finalText: String
+            if tailText.isEmpty && streamingResult.isEmpty {
+                finalText = ""
+            } else if tailText.count >= streamingResult.count {
+                mlog("[SpeechEngine] using tailText (\(tailText.count) chars >= streaming \(streamingResult.count))")
+                finalText = tailText
+            } else {
+                mlog("[SpeechEngine] using streamingResult (\(streamingResult.count) chars > tail \(tailText.count))")
+                finalText = streamingResult
+            }
 
-            } catch {
-                DispatchQueue.main.async { self.onError?(error) }
+            if !finalText.isEmpty && !self.isHallucination(finalText) {
+                DispatchQueue.main.async { self.onFinalResult?(finalText) }
+            } else {
+                DispatchQueue.main.async { self.onFinalResult?("") }
             }
         }
     }
 
-    // MARK: - Audio Downsampling (native rate → 16kHz for Whisper)
+    // MARK: - Hallucination Filter
 
-    private func downsample(_ samples: [Float], from srcRate: Double, to dstRate: Double) throws -> [Float] {
-        guard srcRate != dstRate else { return samples }
+    // Whisper often hallucinates subtitle/caption text on short or silent audio.
+    // These are common patterns that should be discarded.
+    private func isHallucination(_ text: String) -> Bool {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return true }
 
-        let srcFormat = AVAudioFormat(
-            commonFormat: .pcmFormatFloat32,
-            sampleRate: srcRate, channels: 1, interleaved: false)!
-        let dstFormat = AVAudioFormat(
-            commonFormat: .pcmFormatFloat32,
-            sampleRate: dstRate, channels: 1, interleaved: false)!
-
-        guard let converter = AVAudioConverter(from: srcFormat, to: dstFormat) else {
-            throw SpeechError.audioSetupFailed
+        // Known Whisper hallucination substrings for Chinese/silent audio
+        let patterns = [
+            "中文字幕", "字幕翻译", "翻译字幕", "制作字幕",
+            "谢谢观看", "请订阅", "感谢观看", "敬请期待",
+            "Subtitles by", "Translated by", "Subtitle", "www.",
+            "请不吝", "打赏支持", "敬请关注", "明镜与点点",  // 自媒体 CTA
+            "字幕志愿者", "翻译志愿者", "听译志愿者",         // 字幕制作人员
+            "以下是中英文混合",                               // promptTokens 回声
+        ]
+        for p in patterns {
+            if t.localizedCaseInsensitiveContains(p) { return true }
         }
 
-        let frameCount = AVAudioFrameCount(samples.count)
-        guard let inBuffer = AVAudioPCMBuffer(pcmFormat: srcFormat, frameCapacity: frameCount) else {
-            throw SpeechError.audioSetupFailed
-        }
-        inBuffer.frameLength = frameCount
-        samples.withUnsafeBufferPointer { ptr in
-            inBuffer.floatChannelData![0].update(from: ptr.baseAddress!, count: samples.count)
-        }
-
-        let outFrames = AVAudioFrameCount(Double(samples.count) * dstRate / srcRate) + 1
-        guard let outBuffer = AVAudioPCMBuffer(pcmFormat: dstFormat, frameCapacity: outFrames) else {
-            throw SpeechError.audioSetupFailed
+        // Repeated identical comma-separated tokens (e.g. "Xia, Xia, Xia,")
+        let tokens = t.components(separatedBy: ",")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        if tokens.count >= 3 {
+            let unique = Set(tokens)
+            if unique.count == 1 { return true }
         }
 
-        var inputProvided = false
-        let status = converter.convert(to: outBuffer, error: nil) { _, outStatus in
-            if inputProvided {
-                outStatus.pointee = .noDataNow
-                return nil
-            }
-            inputProvided = true
-            outStatus.pointee = .haveData
-            return inBuffer
-        }
+        // All-punctuation / no real letters
+        let hasLetter = t.unicodeScalars.contains { CharacterSet.letters.contains($0) }
+        if !hasLetter { return true }
 
-        guard status != .error, let channelData = outBuffer.floatChannelData?[0] else {
-            throw SpeechError.audioSetupFailed
-        }
-
-        return Array(UnsafeBufferPointer(start: channelData, count: Int(outBuffer.frameLength)))
+        return false
     }
 
     // MARK: - VAD Helpers
@@ -235,25 +331,8 @@ class SpeechEngine: NSObject {
     private func resetSilenceTimer() {
         silenceTimer?.invalidate()
         silenceTimer = Timer.scheduledTimer(withTimeInterval: silenceThreshold, repeats: false) { [weak self] _ in
-            self?.stopAndTranscribe()
+            self?.stopAndFinalize()
         }
-    }
-
-    // MARK: - Device Selection
-
-    private func setPreferredInputDevice(_ deviceID: AudioDeviceID) {
-        var mutableDeviceID = deviceID
-        var address = AudioObjectPropertyAddress(
-            mSelector: kAudioHardwarePropertyDefaultInputDevice,
-            mScope: kAudioObjectPropertyScopeGlobal,
-            mElement: kAudioObjectPropertyElementMain
-        )
-        AudioObjectSetPropertyData(
-            AudioObjectID(kAudioObjectSystemObject),
-            &address, 0, nil,
-            UInt32(MemoryLayout<AudioDeviceID>.size),
-            &mutableDeviceID
-        )
     }
 }
 

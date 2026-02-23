@@ -22,6 +22,9 @@ class HotkeyManager {
     // 用于从 C 回调找回 Swift 实例
     private static weak var shared: HotkeyManager?
 
+    // 防抖：避免快速连按多次触发
+    private static var lastToggleTime: Date = .distantPast
+
     func register() {
         HotkeyManager.shared = self
         installEventHandler()
@@ -85,7 +88,11 @@ class HotkeyManager {
 
             DispatchQueue.main.async {
                 switch hotKeyID.id {
-                case 1: HotkeyManager.shared?.onToggleRecording?()
+                case 1:
+                    let now = Date()
+                    guard now.timeIntervalSince(HotkeyManager.lastToggleTime) > 0.5 else { break }
+                    HotkeyManager.lastToggleTime = now
+                    HotkeyManager.shared?.onToggleRecording?()
                 case 2: HotkeyManager.shared?.onPasteLast?()
                 case 3: HotkeyManager.shared?.onCorrectLast?()
                 default: break

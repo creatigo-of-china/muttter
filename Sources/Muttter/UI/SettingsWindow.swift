@@ -30,7 +30,7 @@ class SettingsWindow {
 
 struct SettingsView: View {
     @AppStorage("auto_paste_delay") private var autoPasteDelay = 3.0
-    @AppStorage("silence_threshold") private var silenceThreshold = 1.5
+    @AppStorage("silence_threshold") private var silenceThreshold = 2.0
     @State private var launchAtLogin = LaunchAgentManager.shared.isEnabled
 
     var modelCacheSize: String {

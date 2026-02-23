@@ -35,6 +35,15 @@ class FloatingPillWindow {
         }
     }
 
+    func showDone(_ text: String) {
+        ensureMain {
+            let preview = text.count > 40 ? String(text.prefix(40)) + "…" : text
+            self.stopAutoConfirmTimer()
+            self.updatePanel(mode: .done, text: preview)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.hide() }
+        }
+    }
+
     func showError(_ message: String) {
         ensureMain {
             self.updatePanel(mode: .error, text: message)
@@ -158,6 +167,7 @@ class PillViewController: NSViewController {
     var onCancel: (() -> Void)?
 
     private(set) var mode: PillMode = .hidden
+    private var keyMonitor: Any?
     var currentText: String { textField?.stringValue ?? "" }
 
     var audioLevel: Float = 0 {
@@ -169,6 +179,12 @@ class PillViewController: NSViewController {
     private var waveformView: WaveformNSView?
     private var spinner: NSProgressIndicator?
     private var hintLabel: NSTextField?
+
+    deinit {
+        if let monitor = keyMonitor {
+            NSEvent.removeMonitor(monitor)
+        }
+    }
 
     override func loadView() {
         view = NSView(frame: NSRect(x: 0, y: 0, width: 340, height: 62))
@@ -242,8 +258,8 @@ class PillViewController: NSViewController {
         view.addSubview(hint)
         hintLabel = hint
 
-        // 局部键盘监听
-        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        // 局部键盘监听（保存 token 以便 deinit 时清理）
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             self?.handleKey(event)
         }
     }
@@ -280,6 +296,10 @@ class PillViewController: NSViewController {
             textField?.isSelectable = true
             hintLabel?.isHidden = false
             view.window?.makeFirstResponder(textField)
+
+        case .done:
+            setIcon("checkmark.circle.fill", color: .systemGreen)
+            setTextStyle(text, color: .white.withAlphaComponent(0.85))
 
         case .error:
             setIcon("exclamationmark.circle.fill", color: .systemRed)
@@ -365,5 +385,5 @@ class WaveformNSView: NSView {
 // MARK: - Pill Mode
 
 enum PillMode {
-    case hidden, recording, recognizing, processing, preview, error
+    case hidden, recording, recognizing, processing, preview, done, error
 }

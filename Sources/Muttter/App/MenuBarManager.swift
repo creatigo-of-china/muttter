@@ -6,6 +6,8 @@ class MenuBarManager {
     private var historyItems: [NSMenuItem] = []
     private var deviceMenuItem: NSMenuItem!
 
+    var onPasteLast: (() -> Void)?
+
     private let onToggleRecording: () -> Void
     private let onShowHistory: () -> Void
     private let getIsRecording: () -> Bool
@@ -162,8 +164,7 @@ class MenuBarManager {
     }
 
     @objc private func pasteLast() {
-        // 触发 OutputEngine 粘贴上一条
-        NotificationCenter.default.post(name: .mutterPasteLast, object: nil)
+        onPasteLast?()
     }
 
     @objc private func openSettings() {

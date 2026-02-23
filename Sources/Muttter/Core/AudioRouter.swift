@@ -77,16 +77,15 @@ class AudioRouter {
         AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &propertySize, &deviceIDs)
 
         return deviceIDs.compactMap { deviceID -> (id: AudioDeviceID, name: String)? in
-            // 检查是否有输入通道
-            var inputChannels: UInt32 = 0
-            var channelSize = UInt32(MemoryLayout<UInt32>.size)
+            // 检查是否有输入通道（AudioBufferList，非 UInt32）
             var inputAddress = AudioObjectPropertyAddress(
                 mSelector: kAudioDevicePropertyStreamConfiguration,
                 mScope: kAudioDevicePropertyScopeInput,
                 mElement: kAudioObjectPropertyElementMain
             )
-            AudioObjectGetPropertyData(deviceID, &inputAddress, 0, nil, &channelSize, &inputChannels)
-            guard inputChannels > 0 else { return nil }
+            var dataSize: UInt32 = 0
+            AudioObjectGetPropertyDataSize(deviceID, &inputAddress, 0, nil, &dataSize)
+            guard dataSize > 0 else { return nil }
 
             // 获取设备名称（通过 kAudioObjectPropertyName）
             var nameAddress = AudioObjectPropertyAddress(
