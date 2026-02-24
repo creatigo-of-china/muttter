@@ -109,6 +109,14 @@ class FloatingPillWindow {
         panel = p
 
         positionPanel()
+
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.positionPanel()
+        }
     }
 
     private func showPanel() {

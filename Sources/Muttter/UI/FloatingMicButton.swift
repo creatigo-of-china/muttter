@@ -35,6 +35,17 @@ class FloatingMicButton: NSPanel {
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         isMovableByWindowBackground = false
         ignoresMouseEvents = false
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(screensDidChange),
+            name: NSApplication.didChangeScreenParametersNotification,
+            object: nil
+        )
+    }
+
+    @objc private func screensDidChange() {
+        positionAtBottomLeft()
     }
 
     private func setupContent() {
@@ -61,6 +72,7 @@ class FloatingMicButton: NSPanel {
     // MARK: - Public API
 
     func show() {
+        positionAtBottomLeft()
         orderFrontRegardless()
     }
 
