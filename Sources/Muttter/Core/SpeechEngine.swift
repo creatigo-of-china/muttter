@@ -193,7 +193,7 @@ class SpeechEngine: NSObject {
         DispatchQueue.main.async {
             self.resetSilenceTimer()
             self.hardTimeoutTimer = Timer.scheduledTimer(
-                withTimeInterval: 120.0, repeats: false
+                withTimeInterval: 300.0, repeats: false  // 5 min hard cap
             ) { [weak self] _ in
                 self?.stopAndFinalize()
             }
