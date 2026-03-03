@@ -12,7 +12,7 @@ class AudioRouter {
     private(set) var currentDeviceName: String = "初始化中..."
     private var watchTimer: Timer?
 
-    private let devicePriority = ["AirPods", "Headset", "Microphone", "USB", "Built-in"]
+    private let devicePriority = ["AirPods", "Headset", "RØDE", "RODE", "Microphone", "USB", "Built-in"]
 
     func startWatching() {
         // 立即检测一次
@@ -35,9 +35,10 @@ class AudioRouter {
     // 获取最佳输入设备 ID
     func bestInputDevice() -> AudioDeviceID? {
         let devices = getAllInputDevices()
+        mlog("[AudioRouter] input devices: \(devices.map { $0.name })")
 
         // 按优先级匹配
-        for keyword in ["AirPods", "External", "USB"] {
+        for keyword in ["AirPods", "RØDE", "RODE", "External", "USB"] {
             if let device = devices.first(where: { $0.name.contains(keyword) }) {
                 return device.id
             }

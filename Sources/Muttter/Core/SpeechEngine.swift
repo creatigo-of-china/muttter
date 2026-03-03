@@ -176,6 +176,12 @@ class SpeechEngine: NSObject {
 
         streamTranscriber = transcriber
 
+        // 如果 AudioRouter 选定了外部设备，将其设为系统默认输入，
+        // 确保 WhisperKit 内部 AVAudioEngine 录制该设备而非内置麦克风。
+        if let deviceID = deviceID {
+            setDefaultInputDevice(deviceID)
+        }
+
         // 在后台任务中启动流式转录
         mlog("[SpeechEngine] starting AudioStreamTranscriber...")
         recordingTask = Task {
@@ -319,11 +325,39 @@ class SpeechEngine: NSObject {
             if unique.count == 1 { return true }
         }
 
+        // Inline CJK word repetition (e.g. "丰富丰富丰富", "国际国际国际")
+        // Any 2-4 CJK character sequence repeated 3+ times consecutively
+        if let regex = try? NSRegularExpression(pattern: "([\\u4E00-\\u9FFF]{2,4})\\1{2,}"),
+           regex.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) != nil {
+            return true
+        }
+
         // All-punctuation / no real letters
         let hasLetter = t.unicodeScalars.contains { CharacterSet.letters.contains($0) }
         if !hasLetter { return true }
 
         return false
+    }
+
+    // MARK: - Device Helpers
+
+    // WhisperKit 0.15 AudioStreamTranscriber.startStreamTranscription() 内部固定用
+    // audioProcessor.startRecordingLive(inputDeviceID: nil)，无法从外部传设备 ID。
+    // 唯一可靠的方式是在 AVAudioEngine 创建前，通过 CoreAudio 把目标设备设为系统默认输入。
+    private func setDefaultInputDevice(_ deviceID: AudioDeviceID) {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultInputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var devID = deviceID
+        let status = AudioObjectSetPropertyData(
+            AudioObjectID(kAudioObjectSystemObject),
+            &address, 0, nil,
+            UInt32(MemoryLayout<AudioDeviceID>.size),
+            &devID
+        )
+        mlog("[SpeechEngine] setDefaultInputDevice: \(deviceID), status=\(status)")
     }
 
     // MARK: - VAD Helpers

@@ -31,6 +31,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         mlog("[AppDelegate] applicationDidFinishLaunching START")
         requestMicrophonePermission()
+        requestAccessibilityPermission()
 
         personalAdapter = PersonalAdapter()
         outputEngine = OutputEngine()
@@ -97,10 +98,19 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         speechEngine.onModelReady = { [weak self] in
-            let device = self?.audioRouter.currentDeviceName ?? "就绪"
-            self?.menuBarManager.updateDeviceStatus(device)
-            self?.floatingMicButton.setLoadingState(false)
+            guard let self else { return }
+            let device = self.audioRouter.currentDeviceName ?? "就绪"
+            self.menuBarManager.updateDeviceStatus(device)
+            self.floatingMicButton.setLoadingState(false)
+            if !AXIsProcessTrusted() {
+                self.menuBarManager.showAccessibilityWarning()
+            }
         }
+
+        outputEngine.onPasteFailed = { [weak self] in
+            self?.menuBarManager.showAccessibilityWarning()
+        }
+
         speechEngine.loadModel()
     }
 
@@ -122,6 +132,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 floatingPill.showError("Whisper 模型加载中，请稍候...")
                 return
             }
+            // Play "Tink" — signals engine warmup complete, user knows when to start speaking
+            NSSound(named: NSSound.Name("Tink"))?.play()
             outputEngine.cancelStream()
             let device = audioRouter.bestInputDevice()
             menuBarManager.setRecordingState(true)
@@ -171,6 +183,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     // MARK: - Permissions
+
+    private func requestAccessibilityPermission() {
+        if !AXIsProcessTrusted() {
+            let opts = [kAXTrustedCheckOptionPrompt.takeRetainedValue() as String: true] as CFDictionary
+            _ = AXIsProcessTrustedWithOptions(opts)
+        }
+        mlog("[AppDelegate] Accessibility trusted: \(AXIsProcessTrusted())")
+    }
 
     private func requestMicrophonePermission() {
         switch AVCaptureDevice.authorizationStatus(for: .audio) {

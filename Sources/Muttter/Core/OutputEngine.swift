@@ -7,6 +7,7 @@ import AppKit
 class OutputEngine {
 
     private var lastText: String = ""
+    var onPasteFailed: (() -> Void)?
 
     // 当前流式打到光标的字符数（Swift String.count），只在主线程读写
     private var streamedPartialCount = 0
@@ -76,6 +77,10 @@ class OutputEngine {
         script?.executeAndReturnError(&error)
         if let error {
             mlog("[OutputEngine] AppleScript paste error: \(error), falling back to CGEvent")
+            if !AXIsProcessTrusted() {
+                mlog("[OutputEngine] Accessibility not granted — text is in clipboard, manual Cmd+V will work")
+                onPasteFailed?()
+            }
             pasteViaCGEvent()
         } else {
             mlog("[OutputEngine] paste via AppleScript OK")

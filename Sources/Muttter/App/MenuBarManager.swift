@@ -101,6 +101,12 @@ class MenuBarManager {
         }
     }
 
+    func showAccessibilityWarning() {
+        DispatchQueue.main.async {
+            self.deviceMenuItem.title = "⚠ 需授权辅助功能权限 → 系统设置 → 隐私 → 辅助功能"
+        }
+    }
+
     func updateDeviceStatus(_ deviceName: String) {
         DispatchQueue.main.async {
             self.deviceMenuItem.title = "麦克风：\(deviceName)"
