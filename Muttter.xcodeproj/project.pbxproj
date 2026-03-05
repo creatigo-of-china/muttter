@@ -17,6 +17,7 @@
 		A9DC00CAD4F22C6B82A1DFA8 /* FloatingPillWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B16B5E1F8E3426F017EA6D6 /* FloatingPillWindow.swift */; };
 		B73E5F175FB11D1711113E82 /* SpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59BD04655AEAD20DC2A18F7A /* SpeechEngine.swift */; };
 		C1236A332FEC1A088BD64038 /* HotkeyManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF98AC2B1C3A864FE635AB2C /* HotkeyManager.swift */; };
+		CCC1CFD28290CEED5530A3FB /* OnboardingWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6335882DAD812E4DF06AB9A8 /* OnboardingWindow.swift */; };
 		D95957CE74B3112F405BBD5D /* OutputEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = E25B236D679F9E6976EECD9F /* OutputEngine.swift */; };
 		DAE8ED27105E9E9D03243CEC /* AudioRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65B802F981F25E74761D253E /* AudioRouter.swift */; };
 		DF9079CAB087DE5DC84F5B04 /* FloatingMicButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FB2EF736D633B7DFE26FC60 /* FloatingMicButton.swift */; };
@@ -26,6 +27,7 @@
 		59BD04655AEAD20DC2A18F7A /* SpeechEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechEngine.swift; sourceTree = "<group>"; };
 		5FB2EF736D633B7DFE26FC60 /* FloatingMicButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingMicButton.swift; sourceTree = "<group>"; };
 		61237EB9734A026B00C9AE5B /* PersonalAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalAdapter.swift; sourceTree = "<group>"; };
+		6335882DAD812E4DF06AB9A8 /* OnboardingWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingWindow.swift; sourceTree = "<group>"; };
 		65B802F981F25E74761D253E /* AudioRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioRouter.swift; sourceTree = "<group>"; };
 		80429B5E16768F7FD684C208 /* LaunchAgentManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAgentManager.swift; sourceTree = "<group>"; };
 		8946EB7EA2DB6745A55913B4 /* Muttter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Muttter.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -55,6 +57,7 @@
 			children = (
 				5FB2EF736D633B7DFE26FC60 /* FloatingMicButton.swift */,
 				9B16B5E1F8E3426F017EA6D6 /* FloatingPillWindow.swift */,
+				6335882DAD812E4DF06AB9A8 /* OnboardingWindow.swift */,
 				AFB15780A79C17FFB0FEA1D7 /* SettingsWindow.swift */,
 			);
 			path = UI;
@@ -189,6 +192,7 @@
 				C1236A332FEC1A088BD64038 /* HotkeyManager.swift in Sources */,
 				79CAD37A6AD7953481799107 /* LaunchAgentManager.swift in Sources */,
 				8AF14147F5307EAD8CBC35FF /* MenuBarManager.swift in Sources */,
+				CCC1CFD28290CEED5530A3FB /* OnboardingWindow.swift in Sources */,
 				D95957CE74B3112F405BBD5D /* OutputEngine.swift in Sources */,
 				1EBE42AE6FD3019D7704AC65 /* PersonalAdapter.swift in Sources */,
 				86F8C42A1D439FD927D7B727 /* SettingsWindow.swift in Sources */,

@@ -107,6 +107,45 @@ class MenuBarManager {
         }
     }
 
+    private var retryModelItem: NSMenuItem?
+
+    func showRetryModelLoad(action: @escaping () -> Void) {
+        DispatchQueue.main.async {
+            // Remove previous retry item if any
+            if let old = self.retryModelItem {
+                self.menu.removeItem(old)
+            }
+            let item = NSMenuItem(
+                title: "重新加载模型 ↺",
+                action: #selector(self.retryModelLoad),
+                keyEquivalent: ""
+            )
+            item.target = self
+            // Store action for dispatch
+            objc_setAssociatedObject(item, &MenuBarManager.retryKey, action, .OBJC_ASSOCIATION_COPY)
+            // Insert before Quit
+            if let quitIndex = self.menu.items.lastIndex(where: { $0.title == "退出喃喃" }) {
+                self.menu.insertItem(item, at: quitIndex)
+            } else {
+                self.menu.addItem(item)
+            }
+            self.retryModelItem = item
+        }
+    }
+
+    private static var retryKey = "retryKey"
+
+    @objc private func retryModelLoad(_ sender: NSMenuItem) {
+        if let action = objc_getAssociatedObject(sender, &MenuBarManager.retryKey) as? () -> Void {
+            // Remove the retry item once triggered
+            if let item = retryModelItem {
+                menu.removeItem(item)
+                retryModelItem = nil
+            }
+            action()
+        }
+    }
+
     func updateDeviceStatus(_ deviceName: String) {
         DispatchQueue.main.async {
             self.deviceMenuItem.title = "麦克风：\(deviceName)"

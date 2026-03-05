@@ -89,7 +89,11 @@ struct SettingsView: View {
             }
 
             Section("关于") {
-                LabeledContent("版本") { Text("1.0.0 喃喃") }
+                LabeledContent("版本") {
+                    let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+                    let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
+                    Text("v\(v) (\(b)) 喃喃")
+                }
                 LabeledContent("识别引擎") { Text("Whisper large-v3 (OpenAI)") }
                 LabeledContent("运行方式") { Text("完全本地，离线，零成本") }
             }
