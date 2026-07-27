@@ -4,11 +4,11 @@
 
 ## 使用
 
-1. 运行 `./setup.sh` 或用 Xcode 打开 `Package.swift`
-2. 运行 App，菜单栏出现 🎙 图标
-3. **⌘⇧Space** — 开始录音
-4. 说话，停顿 1.5 秒自动识别
-5. 右下角浮动预览，**Enter** 粘贴 / **Esc** 取消
+1. 运行 `./setup.sh`，脚本会本地构建并安装到 `~/Applications/Muttter.app`
+2. 首次打开完成引导，并允许麦克风与辅助功能权限
+3. 菜单栏出现 🎙 图标
+4. **⌘⇧Space** — 开始/停止录音
+5. 说话后停顿片刻，识别结果会粘贴到当前光标位置
 
 ## 热键
 
@@ -18,18 +18,15 @@
 | ⌘⇧V | 粘贴上一条 |
 | ⌘⇧Z | 纠正上一条 |
 
-## 环境变量
+## 环境要求
 
-```bash
-export ANTHROPIC_API_KEY="sk-ant-..."  # Claude 语义纠错（推荐）
-```
-
-也可在 App 设置界面填写（菜单栏 → 设置）。
+- 需要本地 Whisper 模型目录：`~/Documents/huggingface/models/argmaxinc/whisperkit-coreml/openai_whisper-large-v3_turbo`
+- 无需额外 API Key，当前版本完全本地运行
 
 ## 技术栈
 
-- **Apple SFSpeechRecognizer** — 实时流式识别，无需下载模型
-- **Claude claude-haiku-4-5** — 语义纠错，修正编程术语
+- **WhisperKit + large-v3-turbo** — 本地流式识别
 - **Carbon RegisterEventHotKey** — 全局热键，无需 Accessibility 权限
 - **NSPanel** — Loupe 风格浮动 Pill，始终置顶
 - **CoreAudio** — AirPods 自动检测与切换
+- **PersonalAdapter** — 本地纠错学习与历史记录

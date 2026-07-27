@@ -1,11 +1,19 @@
 #!/bin/bash
-# 喃喃 Muttter — 一键环境设置
+# 喃喃 Muttter — 一键构建、安装并打开
 
-set -e
-echo "=== 喃喃 Muttter 环境设置 ==="
+set -euo pipefail
 
-# 检查 Xcode Command Line Tools
-if ! xcode-select -p &>/dev/null; then
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+APP_NAME="Muttter"
+DERIVED_DATA_PATH="${HOME}/Library/Developer/Xcode/DerivedData/${APP_NAME}-local"
+BUILD_LOG="$(mktemp -t muttter-build.XXXXXX.log)"
+APP_SOURCE="${DERIVED_DATA_PATH}/Build/Products/Debug/${APP_NAME}.app"
+APP_DEST="${HOME}/Applications/${APP_NAME}.app"
+MODEL_DIR="${HOME}/Documents/huggingface/models/argmaxinc/whisperkit-coreml/openai_whisper-large-v3_turbo"
+
+echo "=== 喃喃 Muttter 本地安装 ==="
+
+if ! xcode-select -p >/dev/null 2>&1; then
     echo "安装 Xcode Command Line Tools..."
     xcode-select --install
     echo "请完成安装后重新运行此脚本"
@@ -14,40 +22,50 @@ fi
 
 echo "✓ Xcode 工具链已就绪"
 
-# 设置 API Key（可选，也可在 App 设置界面填写）
-if [ -z "$ANTHROPIC_API_KEY" ]; then
-    echo ""
-    echo "请输入 Anthropic API Key（用于语义纠错，按 Enter 跳过）："
-    read -s key
-    if [ -n "$key" ]; then
-        # 写入 shell profile
-        echo "export ANTHROPIC_API_KEY=\"$key\"" >> ~/.zshrc
-        export ANTHROPIC_API_KEY="$key"
-        echo "✓ API Key 已保存到 ~/.zshrc"
-    else
-        echo "跳过 API Key（可在 App 设置中填写）"
-    fi
-else
-    echo "✓ ANTHROPIC_API_KEY 已设置"
+if [ ! -d "${MODEL_DIR}" ]; then
+    echo "⚠ 未找到本地 Whisper 模型目录：${MODEL_DIR}"
+    echo "  App 可以打开，但没有模型时无法开始识别。"
 fi
 
 echo ""
-echo "=== 打开 Xcode ==="
-echo "在 Xcode 中完成以下步骤："
-echo "1. File → Open → 选择 Package.swift"
-echo "2. 选择 Muttter scheme"
-echo "3. Product → Run (⌘R)"
-echo ""
-echo "首次运行需要："
-echo "  - 系统会请求麦克风权限 → 点击允许"
-echo "  - 系统会请求语音识别权限 → 点击允许"
-echo "  - 系统会请求自动化权限 → 点击允许"
-echo ""
-echo "运行后在菜单栏看到 🎙 图标即表示就绪"
-echo "快捷键 ⌘⇧Space 开始说话"
-echo ""
+echo "=== 构建 App ==="
+if ! xcodebuild \
+    -project "${ROOT_DIR}/Muttter.xcodeproj" \
+    -scheme "${APP_NAME}" \
+    -configuration Debug \
+    -derivedDataPath "${DERIVED_DATA_PATH}" \
+    DEVELOPMENT_TEAM="" \
+    CODE_SIGN_STYLE=Manual \
+    CODE_SIGN_IDENTITY="-" \
+    build >"${BUILD_LOG}" 2>&1; then
+    echo "构建失败，最近日志："
+    tail -n 60 "${BUILD_LOG}"
+    exit 1
+fi
+echo "✓ 构建完成"
 
-# 打开 Xcode
-open -a Xcode Package.swift 2>/dev/null || echo "请手动用 Xcode 打开 Package.swift"
+if [ ! -d "${APP_SOURCE}" ]; then
+    echo "未找到构建产物：${APP_SOURCE}"
+    exit 1
+fi
 
-echo "=== 设置完成 ==="
+mkdir -p "${HOME}/Applications"
+osascript -e 'tell application id "com.creatigo.muttter" to quit' >/dev/null 2>&1 || true
+sleep 1
+if [ -d "${APP_DEST}" ]; then
+    rm -rf "${APP_DEST}"
+fi
+ditto "${APP_SOURCE}" "${APP_DEST}"
+echo "✓ 已安装到 ${APP_DEST}"
+
+open -na "${APP_DEST}"
+
+echo ""
+echo "=== 已打开喃喃 ==="
+echo "首次使用请完成引导，并允许这些权限："
+echo "  - 麦克风：用于录音识别"
+echo "  - 辅助功能：用于把文字粘贴到当前光标位置"
+echo "  - 自动化：首次触发粘贴时，系统可能会请求控制 System Events"
+echo ""
+echo "菜单栏出现 🎙 图标后即可使用"
+echo "快捷键：⌘⇧Space 开始/停止录音"
